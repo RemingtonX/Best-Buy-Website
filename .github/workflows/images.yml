@@ -1,0 +1,22 @@
+name: Save tool photos
+on:
+  push:
+    branches: [main]
+    paths: [tools.js, scripts/get-images.mjs, .github/workflows/images.yml]
+  workflow_dispatch: {}
+permissions:
+  contents: write
+jobs:
+  images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/get-images.mjs
+      - run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898333+github-actions[bot]@users.noreply.github.com"
+          git add img
+          git diff --cached --quiet || (git commit -m "Save tool photos" && git push)

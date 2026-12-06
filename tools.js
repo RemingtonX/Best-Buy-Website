@@ -188,4 +188,5 @@ window.TOOLS = [
 
 ["3697-22","M18 FUEL 2-Tool Combo Kit (drill + impact)","M18","Combo kits",299,199,349],
 ["3497-22","M12 FUEL 2-Tool Combo Kit (drill + impact)","M12","Combo kits",249,199,279]
-].map(([model,name,line,cat,avg,lo,hi])=>({model,name,line,cat,avg,lo,hi,img:IMG[model]&&("https://www.milwaukeetool.com/--/web-images/sc/"+IMG[model]+"&lang=en&w=200&h=200")}));
+].map(([model,name,line,cat,avg,lo,hi])=>({model,name,line,cat,avg,lo,hi,img:"img/"+model+".jpg",remote:IMG[model]&&("https://www.milwaukeetool.com/--/web-images/sc/"+IMG[model]+"&lang=en&w=200&h=200")}));
+if(typeof module!=="undefined")module.exports={IMG};
