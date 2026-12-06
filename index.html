@@ -46,6 +46,23 @@ main{padding:12px max(4vw,16px) 24px;display:grid;gap:10px;grid-template-columns
 .tag{font-size:12px;font-weight:700;padding:1px 6px;border-radius:5px;background:var(--ink);color:var(--bg);margin-right:4px}
 .empty{color:var(--mute);padding:30px 0}
 footer{padding:0 max(4vw,16px) calc(env(safe-area-inset-bottom) + 24px);color:var(--mute);font-size:13px;max-width:70ch}
+.card{cursor:pointer}
+.more{font-size:13px;color:var(--mute)}
+#detail{display:none;padding:calc(env(safe-area-inset-top) + 10px) max(4vw,16px) calc(env(safe-area-inset-bottom) + 30px);max-width:640px;margin:0 auto}
+body.dv #detail{display:block}body.dv header,body.dv .bar,body.dv main,body.dv footer{display:none}
+.back{font:600 17px system-ui,sans-serif;background:none;border:0;color:var(--acc);padding:8px 0;cursor:pointer}
+.hero{background:#fff;border-radius:16px;border:1px solid var(--line);display:grid;place-items:center;aspect-ratio:4/3;margin:6px 0 14px}
+.hero img{width:72%;height:90%;object-fit:contain}
+#detail h2{font-size:24px;line-height:1.2;margin:0 0 4px}
+.big{font-size:40px;font-weight:800;color:var(--acc);line-height:1.1;margin:10px 0 2px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:14px}
+.box h3{margin:0 0 8px;font-size:17px}
+.rbar{position:relative;height:10px;border-radius:5px;background:linear-gradient(90deg,#2e9d5b,#e0b020,#c8102e);margin:26px 6px 8px}
+.rbar i{position:absolute;top:-7px;width:4px;height:24px;background:var(--ink);border-radius:2px;transform:translateX(-50%)}
+.rbar span{position:absolute;top:-28px;transform:translateX(-50%);font-size:13px;font-weight:700;white-space:nowrap}
+.rlab{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.btn{display:block;text-align:center;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:650;border-radius:12px;padding:13px;margin-top:10px}
+.box p{margin:0;color:var(--mute);font-size:14px}
 </style>
 </head>
 <body>
@@ -67,11 +84,12 @@ footer{padding:0 max(4vw,16px) calc(env(safe-area-inset-bottom) + 24px);color:va
   <div class="chips" id="cats"></div>
 </div>
 <main id="list"></main>
+<section id="detail" aria-live="polite"></section>
 <footer>
   <p><b>About these prices.</b> “Typical price” is the everyday shelf price you usually see for the bare tool (no battery) at big US stores like Home Depot, Lowe's, Acme Tools and Ace. The range shows common sale prices up to full price. Prices were gathered <span id="upd"></span> and are estimates, not live prices. Tap a store button to see today's price.</p>
   <p>Product photos are Milwaukee Tool's official product images. Not affiliated with Milwaukee Tool. Product names belong to their owners.</p>
 </footer>
-<script src="tools.js?v=3"></script>
+<script src="tools.js?v=4"></script>
 <script>
 function imgFail(el){const r=el.dataset.remote;if(r&&el.src!==r){el.src=r}else{el.outerHTML='<div class="ph">No photo</div>'}}
 const T=window.TOOLS, $=id=>document.getElementById(id);
@@ -98,12 +116,34 @@ function render(){
     d.innerHTML=`<div class="pic"><img src="${t.img}" alt="" loading="lazy" referrerpolicy="no-referrer" data-remote="${t.remote||""}" onerror="imgFail(this)"><div class="top"><div><div class="name"></div><div class="sub"><span class="tag">${t.line}</span>${t.model} · ${t.cat}</div></div>
     <div class="price"><b>${money(t.avg)}</b><small>typical</small></div></div></div>
     <div class="range">Usually ${money(t.lo)} – ${money(t.hi)}${/Kit|Battery|Charger|2-Pack/.test(t.name)?"":" · tool only"}</div>
-    <div class="links">${links(t).map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join("")}</div>`;
+    <div class="links">${links(t).map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join("")}</div><div class="more">Tap for details and price history ›</div>`;
+    d.onclick=e=>{if(!e.target.closest("a"))location.hash="tool/"+encodeURIComponent(t.model)};
     d.querySelector(".name").textContent=t.name;$("list").appendChild(d)}
 }
 $("q").oninput=e=>{state.q=e.target.value;render()};
 $("sort").onchange=e=>{state.sort=e.target.value;render()};
-render();
+let listY=0;
+function historyUrl(t){return "https://camelcamelcamel.com/search?sq="+encodeURIComponent("Milwaukee "+t.model)}
+function showDetail(t){
+  const pct=v=>Math.max(0,Math.min(100,(v-t.lo)/((t.hi-t.lo)||1)*100));
+  $("detail").innerHTML=`<button class="back" onclick="history.length>1?history.back():(location.hash='')">‹ All tools</button>
+  <div class="hero"><img src="${t.img}" alt="" referrerpolicy="no-referrer" data-remote="${t.remote||""}" onerror="imgFail(this)"></div>
+  <h2></h2><div class="sub"><span class="tag">${t.line}</span>${t.model} · ${t.cat}</div>
+  <div class="big">${money(t.avg)}</div><div class="sub">Typical price${/Kit|Battery|Charger|2-Pack/.test(t.name)?"":", tool only"}</div>
+  <div class="box"><h3>Price range</h3><div class="rbar"><i style="left:${pct(t.avg)}%"></i><span style="left:${pct(t.avg)}%">${money(t.avg)}</span></div>
+  <div class="rlab"><span>Sale ${money(t.lo)}</span><span>Full ${money(t.hi)}</span></div></div>
+  <div class="box"><h3>Price over the last year</h3><p>See a real 1-year price graph for this tool on Amazon, from the free price tracker camelcamelcamel. Tap the tool in its results to see the graph.</p>
+  <a class="btn" href="${historyUrl(t)}" target="_blank" rel="noopener">See 1-year price graph</a></div>
+  <div class="box"><h3>Today's price</h3><div class="links">${links(t).map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join("")}</div></div>`;
+  $("detail").querySelector("h2").textContent=t.name;
+}
+function route(){
+  const m=location.hash.match(/^#tool\/(.+)$/);const t=m&&T.find(x=>x.model===decodeURIComponent(m[1]));
+  if(t){if(!document.body.classList.contains("dv"))listY=scrollY;showDetail(t);document.body.classList.add("dv");scrollTo(0,0);document.title=t.name+" · Tool Prices"}
+  else{const was=document.body.classList.contains("dv");document.body.classList.remove("dv");document.title="Tool Price Guide";if(was)scrollTo(0,listY)}
+}
+addEventListener("hashchange",route);
+render();route();
 </script>
 </body>
 </html>
