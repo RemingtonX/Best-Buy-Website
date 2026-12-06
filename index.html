@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Open-Box Deals</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Open Box">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0b1a33">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: quick, practical shopping tool, a deal wall you scan on a phone
+   IDEA: a clearance shelf of yellow price tags, newest stock first
+   PICTURE: the list itself, each card hanging a big tag with % off
+   COLOUR and TYPE: deep ink field, tag yellow, clearance red for savings; Archivo + Inter
+   LAYOUT: sticky compact filter bar, single column on phone, grid on wider screens */
+:root{color-scheme:light dark;--bg:light-dark(#f4f5f7,#0b1220);--card:light-dark(#fff,#141d2f);--ink:light-dark(#0b1a33,#eef2f8);--mute:light-dark(#5b6678,#9aa6ba);--line:light-dark(#e2e5ea,#24304a);--tag:#ffd400;--tagink:#1a1400;--red:light-dark(#c8102e,#ff5a6e);--head:#0b1a33}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip}
+header{background:var(--head);color:#fff;padding:calc(env(safe-area-inset-top) + 14px) max(4vw,16px) 14px}
+h1{font:800 clamp(26px,6vw,40px)/1.05 Archivo,system-ui,sans-serif;margin:0;text-wrap:balance}
+h1 b{background:var(--tag);color:var(--tagink);padding:0 .25em;border-radius:6px}
+.meta{color:#b9c4d8;font-size:14px;margin-top:6px}
+.note{background:#ffd40022;border:1px solid #ffd40066;color:inherit;padding:8px 12px;border-radius:10px;font-size:14px;margin-top:10px}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px max(4vw,16px);display:grid;gap:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:0 14px;height:38px;font:500 15px Inter,sans-serif;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+input,select{font:16px Inter,sans-serif;height:40px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:0 10px}
+input[type=search]{flex:1 1 160px}
+label.tog{display:flex;align-items:center;gap:6px;font-size:15px;height:40px;white-space:nowrap}
+label.tog input{width:20px;height:20px}
+:focus-visible{outline:3px solid var(--tag);outline-offset:2px}
+main{padding:14px max(4vw,16px) calc(env(safe-area-inset-bottom) + 40px);max-width:1240px;margin:0 auto}
+.count{color:var(--mute);font-size:14px;margin:0 0 10px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;grid-template-columns:88px minmax(0,1fr);gap:12px;text-decoration:none;color:inherit;position:relative}
+.img{width:88px;height:88px;border-radius:10px;background:#fff;display:grid;place-items:center;overflow:hidden}
+.img img{max-width:100%;max-height:100%;object-fit:contain}
+.img span{color:#8a93a3;font-size:12px}
+.t{font-weight:600;font-size:15px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.prices{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:6px}
+.p{font:800 22px Archivo,sans-serif;white-space:nowrap}
+.was{color:var(--mute);text-decoration:line-through;font-size:14px;white-space:nowrap}
+.save{color:var(--red);font-weight:600;font-size:14px;white-space:nowrap}
+.tagpct{position:absolute;top:-6px;right:10px;background:var(--tag);color:var(--tagink);font:800 15px Archivo,sans-serif;padding:4px 8px 6px;border-radius:4px 4px 10px 10px;box-shadow:0 2px 0 #0002}
+.small{font-size:13px;color:var(--mute);margin-top:4px;display:flex;gap:6px 10px;flex-wrap:wrap}
+.pill{font-size:12px;font-weight:600;border-radius:6px;padding:1px 7px;background:var(--line);color:var(--ink);white-space:nowrap}
+.pill.new{background:var(--red);color:#fff}
+.pill.near{background:#0a7a43;color:#fff}
+.empty{text-align:center;color:var(--mute);padding:48px 16px}
+.more{display:block;margin:16px auto 0;height:44px;padding:0 20px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer}
+@media(prefers-reduced-motion:no-preference){.card{transition:transform .12s}.card:active{transform:scale(.98)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Open-box <b>deals</b></h1>
+  <div class="meta" id="meta">Loading the latest deals…</div>
+  <div class="note" id="note" hidden></div>
+</header>
+<div class="bar">
+  <div class="chips" id="chips" role="group" aria-label="Category"></div>
+  <div class="row">
+    <input type="search" id="q" placeholder="Search, e.g. OLED, MacBook" aria-label="Search">
+    <select id="sort" aria-label="Sort">
+      <option value="new">Newest first</option>
+      <option value="pct">Biggest % off</option>
+      <option value="usd">Biggest $ saved</option>
+      <option value="low">Lowest price</option>
+    </select>
+  </div>
+  <div class="row">
+    <label class="tog"><input type="checkbox" id="near"> Near me only</label>
+    <select id="cond" aria-label="Condition">
+      <option value="">Any condition</option>
+      <option value="excellent">Excellent</option>
+      <option value="certified">Certified</option>
+    </select>
+    <select id="min" aria-label="Minimum discount">
+      <option value="0">Any discount</option>
+      <option value="10">10%+ off</option>
+      <option value="20">20%+ off</option>
+      <option value="30">30%+ off</option>
+      <option value="40">40%+ off</option>
+    </select>
+  </div>
+</div>
+<main>
+  <p class="count" id="count"></p>
+  <div class="grid" id="grid"></div>
+  <button class="more" id="more" hidden>Show more</button>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+const money = n => "$" + Number(n).toLocaleString("en-US", {minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2});
+const store = {get(k, d){try{const v = localStorage.getItem("obd." + k); return v == null ? d : JSON.parse(v)}catch{return d}}, set(k, v){try{localStorage.setItem("obd." + k, JSON.stringify(v))}catch{}}};
+const ago = iso => {const m = Math.round((Date.now() - new Date(iso)) / 60000); if (m < 1) return "just now"; if (m < 60) return m + " min ago"; const h = Math.round(m / 60); if (h < 48) return h + " hr ago"; return Math.round(h / 24) + " days ago";};
+
+let data = {deals: []}, cat = store.get("cat", "All"), shown = 60;
+const lastVisit = store.get("lastVisit", null);
+const st = {q: "", sort: store.get("sort", "new"), near: store.get("near", false), cond: store.get("cond", ""), min: store.get("min", "0")};
+$("sort").value = st.sort; $("near").checked = st.near; $("cond").value = st.cond; $("min").value = st.min;
+
+function chips() {
+  const cats = ["All", ...new Set(data.deals.map(d => d.category))];
+  if (!cats.includes(cat)) cat = "All";
+  $("chips").innerHTML = cats.map(c => `<button class="chip" aria-pressed="${c === cat}" data-c="${esc(c)}">${esc(c)}</button>`).join("");
+}
+
+function render() {
+  const q = st.q.toLowerCase();
+  let list = data.deals.filter(d =>
+    (cat === "All" || d.category === cat) &&
+    (!st.cond || d.condition === st.cond) &&
+    d.pctOff >= +st.min &&
+    (!st.near || (d.stores && d.stores.length)) &&
+    (!q || d.title.toLowerCase().includes(q)));
+  const by = {new: (a, b) => b.firstSeen.localeCompare(a.firstSeen) || b.pctOff - a.pctOff, pct: (a, b) => b.pctOff - a.pctOff, usd: (a, b) => (b.regular - b.price) - (a.regular - a.price), low: (a, b) => a.price - b.price};
+  list.sort(by[st.sort]);
+  const fresh = d => lastVisit ? d.firstSeen > lastVisit : (Date.now() - new Date(d.firstSeen)) < 864e5;
+  const nNew = list.filter(fresh).length;
+  $("count").textContent = list.length ? `${list.length} deal${list.length > 1 ? "s" : ""}${nNew ? ` · ${nNew} new since your last visit` : ""}` : "";
+  $("grid").innerHTML = list.length ? list.slice(0, shown).map(d => `
+    <a class="card" href="${esc(d.url)}" target="_blank" rel="noopener">
+      <div class="img">${d.image ? `<img src="${esc(d.image)}" alt="" loading="lazy">` : `<span>No photo</span>`}</div>
+      <div>
+        <div class="t">${esc(d.title)}</div>
+        <div class="prices"><span class="p">${money(d.price)}</span><span class="was">${money(d.regular)}</span><span class="save">Save ${money(d.regular - d.price)}</span></div>
+        <div class="small">
+          ${fresh(d) ? `<span class="pill new">New</span>` : ""}
+          <span class="pill">${esc(d.condition[0].toUpperCase() + d.condition.slice(1))}</span>
+          ${d.stores && d.stores.length ? `<span class="pill near">${esc(d.stores[0].city || d.stores[0].name)}${d.stores[0].miles != null ? " · " + esc(d.stores[0].miles) + " mi" : ""}</span>` : ""}
+          <span>Listed ${ago(d.firstSeen)}</span>
+          ${d.rating ? `<span>★ ${esc(d.rating)} (${esc(d.reviews)})</span>` : ""}
+        </div>
+      </div>
+      <span class="tagpct">−${esc(d.pctOff)}%</span>
+    </a>`).join("") : `<div class="empty">No deals match these filters.${st.near ? "<br>Try turning off “Near me only”." : ""}</div>`;
+  $("more").hidden = list.length <= shown;
+}
+
+$("chips").addEventListener("click", e => {const b = e.target.closest(".chip"); if (!b) return; cat = b.dataset.c; store.set("cat", cat); shown = 60; chips(); render();});
+$("q").addEventListener("input", e => {st.q = e.target.value; shown = 60; render();});
+for (const k of ["sort", "cond", "min"]) $(k).addEventListener("change", e => {st[k] = e.target.value; store.set(k, st[k]); render();});
+$("near").addEventListener("change", e => {st.near = e.target.checked; store.set("near", st.near); render();});
+$("more").addEventListener("click", () => {shown += 60; render();});
+
+function start(d, sample) {
+  data = d;
+  const where = d.zip ? ` near ${esc(d.zip)} (within ${esc(d.radiusMiles)} mi)` : "";
+  $("meta").innerHTML = `${d.deals.length} deals${where} · updated ${ago(d.updated)}`;
+  if (sample) {$("note").hidden = false; $("note").textContent = "Preview with sample data. Live deals appear once your Best Buy API key is set up.";}
+  else if (!d.zip) {$("note").hidden = false; $("note").textContent = "Add your ZIP in config.json to see which deals are stocked at stores near you.";}
+  chips(); render();
+  const mark = () => store.set("lastVisit", new Date().toISOString()); addEventListener("pagehide", mark); document.addEventListener("visibilitychange", () => document.hidden && mark());
+}
+
+fetch("deals.json?t=" + Date.now()).then(r => {if (!r.ok) throw 0; return r.json();})
+  .then(d => start(d, false))
+  .catch(() => window.SAMPLE ? start(window.SAMPLE, true) : ($("meta").textContent = "Couldn’t load deals yet. The first update runs within 15 minutes of setup."));
+}
+</script>
+</body>
+</html>
