@@ -30,6 +30,11 @@ input{flex:1}select{flex:none;width:auto}
 main{padding:12px max(4vw,16px) 24px;display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
 .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:8px}
 .top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.pic{display:flex;gap:12px;align-items:center}
+.pic img,.pic .ph{flex:none;width:96px;height:96px;border-radius:10px;background:#fff;object-fit:contain;border:1px solid var(--line)}
+.pic .ph{display:grid;place-items:center;color:#9a9da3;font-size:12px;text-align:center}
+.pic .top{flex:1;flex-direction:column;gap:6px}
+.pic .price{text-align:left;display:flex;align-items:baseline;gap:6px}
 .name{font-weight:650;font-size:17px;line-height:1.25}
 .sub{color:var(--mute);font-size:13px;margin-top:2px}
 .price{text-align:right;white-space:nowrap}
@@ -64,7 +69,7 @@ footer{padding:0 max(4vw,16px) calc(env(safe-area-inset-bottom) + 24px);color:va
 <main id="list"></main>
 <footer>
   <p><b>About these prices.</b> “Typical price” is the everyday shelf price you usually see for the bare tool (no battery) at big US stores like Home Depot, Lowe's, Acme Tools and Ace. The range shows common sale prices up to full price. Prices were gathered <span id="upd"></span> and are estimates, not live prices. Tap a store button to see today's price.</p>
-  <p>Not affiliated with Milwaukee Tool. Product names belong to their owners.</p>
+  <p>Product photos are Milwaukee Tool's official product images. Not affiliated with Milwaukee Tool. Product names belong to their owners.</p>
 </footer>
 <script src="tools.js"></script>
 <script>
@@ -89,8 +94,8 @@ function render(){
   if(state.sort==="az")r=[...r].sort((a,b)=>a.name.localeCompare(b.name));
   $("list").innerHTML=r.length?"":'<p class="empty">No tools match. Try another search.</p>';
   for(const t of r){const d=document.createElement("article");d.className="card";
-    d.innerHTML=`<div class="top"><div><div class="name"></div><div class="sub"><span class="tag">${t.line}</span>${t.model} · ${t.cat}</div></div>
-    <div class="price"><small>Typical</small><b>${money(t.avg)}</b></div></div>
+    d.innerHTML=`<div class="pic">${t.img?`<img src="${t.img}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=ph>No photo</div>'">`:'<div class="ph">No photo</div>'}<div class="top"><div><div class="name"></div><div class="sub"><span class="tag">${t.line}</span>${t.model} · ${t.cat}</div></div>
+    <div class="price"><b>${money(t.avg)}</b><small>typical</small></div></div></div>
     <div class="range">Usually ${money(t.lo)} – ${money(t.hi)}${/Kit|Battery|Charger|2-Pack/.test(t.name)?"":" · tool only"}</div>
     <div class="links">${links(t).map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join("")}</div>`;
     d.querySelector(".name").textContent=t.name;$("list").appendChild(d)}
