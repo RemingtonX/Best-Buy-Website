@@ -42,7 +42,7 @@ main{padding:12px max(4vw,16px) 24px;display:grid;gap:10px;grid-template-columns
 .price small{color:var(--mute);font-size:12px}
 .range{font-size:13px;color:var(--mute)}
 .links{display:flex;gap:6px;flex-wrap:wrap}
-.links a{font-size:14px;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.links a{font-size:13.5px;text-decoration:none;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 9px}
 .tag{font-size:12px;font-weight:700;padding:1px 6px;border-radius:5px;background:var(--ink);color:var(--bg);margin-right:4px}
 .empty{color:var(--mute);padding:30px 0}
 footer{padding:0 max(4vw,16px) calc(env(safe-area-inset-bottom) + 24px);color:var(--mute);font-size:13px;max-width:70ch}
@@ -90,7 +90,7 @@ body.dv #detail{display:block}body.dv header,body.dv .bar,body.dv main,body.dv f
 <main id="list"></main>
 <section id="detail" aria-live="polite"></section>
 <footer>
-  <p><b>About these prices.</b> “Typical price” is the everyday shelf price you usually see for the bare tool (no battery) at big US stores like Home Depot, Lowe's, Acme Tools and Ace. The range shows common sale prices up to full price. Prices were gathered <span id="upd"></span> and are estimates, not live prices. Tap a store button to see today's price.</p>
+  <p><b>About these prices.</b> “Typical price” is the everyday shelf price you usually see for the bare tool (no battery) at big US stores like Home Depot, Lowe's, Amazon, Acme Tools and Ace. The range shows common sale prices up to full price. Prices were gathered <span id="upd"></span> and are estimates, not live prices. Tap a store button to see today's price.</p>
   <p>Product photos are Milwaukee Tool's official product images. Not affiliated with Milwaukee Tool. Product names belong to their owners.</p>
 </footer>
 <script src="tools.js?v=4"></script>
@@ -108,6 +108,7 @@ const money=n=>"$"+n.toLocaleString();
 function links(t){const q=encodeURIComponent("Milwaukee "+t.model);return [
  ["Home Depot",`https://www.homedepot.com/s/${q}`],
  ["Lowe's",`https://www.lowes.com/search?searchTerm=${q}`],
+ ["Amazon",`https://www.amazon.com/s?k=${q}`],
  ["Acme",`https://www.acmetools.com/search?q=${q}`],
  ["Google",`https://www.google.com/search?tbm=shop&q=${q}`]]}
 function render(){
