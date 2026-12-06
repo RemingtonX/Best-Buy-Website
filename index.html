@@ -66,12 +66,6 @@ body.dv #detail{display:block}body.dv header,body.dv .bar,body.dv main,body.dv f
 .chart svg{width:100%;height:auto;display:block}
 .legend{display:flex;gap:14px;font-size:13px;color:var(--mute);margin-top:6px;flex-wrap:wrap}
 .legend b{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
-form.add{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-form.add input,form.add select{width:100%}
-form.add button{grid-column:1/-1;height:44px;border:0;border-radius:12px;background:var(--acc);color:#fff;font:650 16px system-ui,sans-serif}
-.logs{list-style:none;padding:0;margin:10px 0 0;font-size:14px}
-.logs li{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
-.logs button{background:none;border:0;color:var(--mute);font-size:13px}
 .small{font-size:13px;color:var(--mute);margin-top:8px}.small a{color:inherit}
 </style>
 </head>
@@ -144,28 +138,18 @@ function showDetail(t){
   <div class="box"><h3>Price range</h3><div class="rbar"><i style="left:${pct(t.avg)}%"></i><span style="left:${pct(t.avg)}%">${money(t.avg)}</span></div>
   <div class="rlab"><span>Sale ${money(t.lo)}</span><span>Full ${money(t.hi)}</span></div></div>
   <div class="box"><h3>Price over time</h3><div class="chart" id="chart"></div>
-  <div class="legend"><span><b style="background:var(--acc)"></b>Typical price (site checks)</span><span><b style="background:#2f6fde"></b>Prices you logged</span></div>
+  <div class="legend"><span><b style="background:var(--acc)"></b>Typical price at each check</span></div>
   <p class="small" id="chartnote"></p>
-  <form class="add" id="addf"><input name="price" type="number" inputmode="decimal" min="1" step="0.01" placeholder="Price you saw $" required aria-label="Price">
-  <select name="store" aria-label="Store"><option>Home Depot</option><option>Lowe's</option><option>Acme Tools</option><option>Ace</option><option>Amazon</option><option>Other</option></select>
-  <input name="date" type="date" aria-label="Date" required><button>Add price</button></form>
-  <ul class="logs" id="logs"></ul>
   <p class="small">Want older prices? <a href="${historyUrl(t)}" target="_blank" rel="noopener">See Amazon's price history on camelcamelcamel</a>.</p></div>
   <div class="box"><h3>Today's price</h3><div class="links">${links(t).map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join("")}</div></div>`;
   $("detail").querySelector("h2").textContent=t.name;
-  const f=$("addf");f.date.value=today();
-  f.onsubmit=e=>{e.preventDefault();const p=Math.round(parseFloat(f.price.value)*100)/100;if(!(p>0))return;
-    const all=myLogs();(all[t.model]=all[t.model]||[]).push([f.date.value||today(),p,f.store.value]);
-    all[t.model].sort((a,b)=>a[0].localeCompare(b[0]));saveLogs(all);f.price.value="";drawChart(t)};
   drawChart(t);
 }
 const today=()=>new Date().toLocaleDateString("en-CA");
-function myLogs(){try{return JSON.parse(localStorage.getItem("priceLogs")||"{}")}catch{return {}}}
-function saveLogs(o){localStorage.setItem("priceLogs",JSON.stringify(o))}
 const fmtD=d=>new Date(d+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
 function drawChart(t){
-  const site=(window.HISTORY&&HISTORY[t.model])||[], mine=myLogs()[t.model]||[];
-  const pts=[...site,...mine], ts=d=>new Date(d+"T12:00:00").getTime(), day=864e5;
+  const site=(window.HISTORY&&HISTORY[t.model])||[], mine=[];
+  const pts=[...site], ts=d=>new Date(d+"T12:00:00").getTime(), day=864e5;
   const now=ts(today()), x1=Math.max(now,...pts.map(p=>ts(p[0])));
   const x0=Math.min(x1-30*day,...pts.map(p=>ts(p[0])),x1)>x1-365*day?Math.min(x1-30*day,...pts.map(p=>ts(p[0]))):x1-365*day;
   const vals=pts.map(p=>p[1]).concat([t.lo,t.hi]);let y0=Math.min(...vals),y1=Math.max(...vals);const pad=(y1-y0)*.15||10;y0=Math.max(0,y0-pad);y1+=pad;
@@ -175,9 +159,7 @@ function drawChart(t){
   const line=(arr,c)=>arr.length>1?`<polyline fill="none" stroke="${c}" stroke-width="2.5" stroke-linejoin="round" points="${arr.map(p=>X(ts(p[0]))+","+Y(p[1])).join(" ")}"/>`:"";
   const dots=(arr,c)=>arr.map(p=>`<circle cx="${X(ts(p[0]))}" cy="${Y(p[1])}" r="4.5" fill="${c}"><title>${fmtD(p[0])}: $${p[1]}</title></circle>`).join("");
   $("chart").innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Price over time">${g}${line(site,"var(--acc)")}${dots(site,"var(--acc)")}${line(mine,"#2f6fde")}${dots(mine,"#2f6fde")}</svg>`;
-  $("chartnote").textContent=site.length<2&&!mine.length?`Tracking started ${fmtD(site[0]?site[0][0]:today())}. The line grows each time prices are rechecked, and with any prices you add below.`:`${site.length} site check${site.length===1?"":"s"}${mine.length?`, ${mine.length} price${mine.length===1?"":"s"} you logged`:""}. Your logged prices are saved on this phone only.`;
-  $("logs").innerHTML=mine.map((p,i)=>`<li><span>${fmtD(p[0])} · ${p[2]} · <b>$${p[1]}</b></span><button data-i="${i}">Remove</button></li>`).reverse().join("");
-  $("logs").querySelectorAll("button").forEach(b=>b.onclick=()=>{const all=myLogs();all[t.model].splice(+b.dataset.i,1);saveLogs(all);drawChart(t)});
+  $("chartnote").textContent=site.length<2&&!mine.length?`Tracking started ${fmtD(site[0]?site[0][0]:today())}. A new point is added each time the price list is rechecked.`:`${site.length} price checks, from ${fmtD(site[0][0])} to ${fmtD(site[site.length-1][0])}.`;
 }
 function route(){
   const m=location.hash.match(/^#tool\/(.+)$/);const t=m&&T.find(x=>x.model===decodeURIComponent(m[1]));
