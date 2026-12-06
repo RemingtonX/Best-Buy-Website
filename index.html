@@ -71,8 +71,9 @@ footer{padding:0 max(4vw,16px) calc(env(safe-area-inset-bottom) + 24px);color:va
   <p><b>About these prices.</b> “Typical price” is the everyday shelf price you usually see for the bare tool (no battery) at big US stores like Home Depot, Lowe's, Acme Tools and Ace. The range shows common sale prices up to full price. Prices were gathered <span id="upd"></span> and are estimates, not live prices. Tap a store button to see today's price.</p>
   <p>Product photos are Milwaukee Tool's official product images. Not affiliated with Milwaukee Tool. Product names belong to their owners.</p>
 </footer>
-<script src="tools.js"></script>
+<script src="tools.js?v=3"></script>
 <script>
+function imgFail(el){const r=el.dataset.remote;if(r&&el.src!==r){el.src=r}else{el.outerHTML='<div class="ph">No photo</div>'}}
 const T=window.TOOLS, $=id=>document.getElementById(id);
 const state={q:"",line:"M18 + M12",cat:"All types",sort:""};
 const cats=["All types",...new Set(T.map(t=>t.cat))];
@@ -94,7 +95,7 @@ function render(){
   if(state.sort==="az")r=[...r].sort((a,b)=>a.name.localeCompare(b.name));
   $("list").innerHTML=r.length?"":'<p class="empty">No tools match. Try another search.</p>';
   for(const t of r){const d=document.createElement("article");d.className="card";
-    d.innerHTML=`<div class="pic">${t.img?`<img src="${t.img}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.outerHTML='<div class=ph>No photo</div>'">`:'<div class="ph">No photo</div>'}<div class="top"><div><div class="name"></div><div class="sub"><span class="tag">${t.line}</span>${t.model} · ${t.cat}</div></div>
+    d.innerHTML=`<div class="pic"><img src="${t.img}" alt="" loading="lazy" referrerpolicy="no-referrer" data-remote="${t.remote||""}" onerror="imgFail(this)"><div class="top"><div><div class="name"></div><div class="sub"><span class="tag">${t.line}</span>${t.model} · ${t.cat}</div></div>
     <div class="price"><b>${money(t.avg)}</b><small>typical</small></div></div></div>
     <div class="range">Usually ${money(t.lo)} – ${money(t.hi)}${/Kit|Battery|Charger|2-Pack/.test(t.name)?"":" · tool only"}</div>
     <div class="links">${links(t).map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join("")}</div>`;
