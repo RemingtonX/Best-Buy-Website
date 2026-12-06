@@ -67,6 +67,15 @@ body.dv #detail{display:block}body.dv header,body.dv .bar,body.dv main,body.dv f
 .legend{display:flex;gap:14px;font-size:13px;color:var(--mute);margin-top:6px;flex-wrap:wrap}
 .legend b{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .small{font-size:13px;color:var(--mute);margin-top:8px}.small a{color:inherit}
+.cmp{list-style:none;margin:0;padding:0}
+.cmp li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.cmp li:first-child{border-top:0}
+.cmp .st{font-weight:600}.cmp .nt{display:block;font-size:12px;color:var(--mute);font-weight:400}
+.cmp .pr{font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cmp a.go{font-size:13px;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:5px 9px;text-decoration:none;white-space:nowrap}
+.cmp li.best{background:light-dark(#eaf7ef,#11301e);margin:0 -14px;padding:10px 14px;border-radius:10px}
+.bestbox{border-radius:12px;padding:12px;background:light-dark(#eaf7ef,#11301e);margin-bottom:10px;font-size:15px}
+.bestbox b{color:light-dark(#17703d,#62d68f)}
 </style>
 </head>
 <body>
@@ -95,6 +104,7 @@ body.dv #detail{display:block}body.dv header,body.dv .bar,body.dv main,body.dv f
 </footer>
 <script src="tools.js?v=4"></script>
 <script src="history.js?v=1"></script>
+<script src="prices.js?v=1"></script>
 <script>
 function imgFail(el){const r=el.dataset.remote;if(r&&el.src!==r){el.src=r}else{el.outerHTML='<div class="ph">No photo</div>'}}
 const T=window.TOOLS, $=id=>document.getElementById(id);
@@ -111,6 +121,25 @@ function links(t){const q=encodeURIComponent("Milwaukee "+t.model);return [
  ["Amazon",`https://www.amazon.com/s?k=${q}`],
  ["Acme",`https://www.acmetools.com/search?q=${q}`],
  ["Google",`https://www.google.com/search?tbm=shop&q=${q}`]]}
+const STORES=[
+ ["Home Depot",q=>`https://www.homedepot.com/s/${q}`],
+ ["Lowe's",q=>`https://www.lowes.com/search?searchTerm=${q}`],
+ ["Amazon",q=>`https://www.amazon.com/s?k=${q}`],
+ ["Walmart",q=>`https://www.walmart.com/search?q=${q}`],
+ ["Ace Hardware",q=>`https://www.acehardware.com/search?query=${q}`],
+ ["Acme Tools",q=>`https://www.acmetools.com/search?q=${q}`],
+ ["Zoro",q=>`https://www.zoro.com/search?q=${q}`]];
+function compare(t){
+  const q=encodeURIComponent("Milwaukee "+t.model), d=(window.STORE_PRICES||{})[t.model]||{};
+  const rows=STORES.map(([n,u])=>{const v=d[n];return v?{n,p:v.p,d:v.d,note:v.n||"",url:v.u||u(q)}:{n,p:null,url:u(q)}});
+  const got=rows.filter(r=>r.p!=null).sort((a,b)=>a.p-b.p), rest=rows.filter(r=>r.p==null), best=got[0], own=got.find(r=>!r.note);
+  const m=v=>"$"+v.toFixed(2).replace(/\.00$/,""), sd=x=>new Date(x+"T12:00:00").toLocaleDateString("en-US",{month:"short",day:"numeric"});
+  let top=!best?'<div class="bestbox">No store prices checked for this tool yet. Tap a store to see its price today.</div>'
+   :got.length===1?`<div class="bestbox">Only one store checked so far: <b>${best.n} at ${m(best.p)}</b>. Tap the other stores to compare.</div>`
+   :`<div class="bestbox">Best price: <b>${best.n} at ${m(best.p)}</b>${best.note?` (${best.note.toLowerCase()})`:""}, ${m(got[got.length-1].p-best.p)} less than the highest checked.${best.note&&own?` Best from a store selling it directly: ${own.n} at ${m(own.p)}.`:""}</div>`;
+  const li=r=>`<li class="${got.length>1&&r===best?"best":""}"><span class="st">${r.n}<span class="nt">${r.p!=null?`Checked ${sd(r.d)}${r.note?" · "+r.note:""}`:"Not checked"}</span></span><span>${r.p!=null?`<span class="pr">${m(r.p)}</span> `:""}<a class="go" href="${r.url}" target="_blank" rel="noopener">${r.p!=null?"View":"Check price"}</a></span></li>`;
+  return top+`<ul class="cmp">${got.map(li).join("")}${rest.map(li).join("")}</ul><p class="small">Prices change often, so confirm at the store before buying. Lowe's, Amazon and Acme block automatic checks, so tap them to see their price.</p>`;
+}
 function render(){
   const q=state.q.trim().toLowerCase();
   let r=T.filter(t=>(state.line==="M18 + M12"||t.line===state.line)&&(state.cat==="All types"||t.cat===state.cat)&&(!q||(t.name+" "+t.model+" "+t.cat).toLowerCase().includes(q)));
@@ -142,7 +171,7 @@ function showDetail(t){
   <div class="legend"><span><b style="background:var(--acc)"></b>Typical price at each check</span></div>
   <p class="small" id="chartnote"></p>
   <p class="small">Want older prices? <a href="${historyUrl(t)}" target="_blank" rel="noopener">See Amazon's price history on camelcamelcamel</a>.</p></div>
-  <div class="box"><h3>Today's price</h3><div class="links">${links(t).map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join("")}</div></div>`;
+  <div class="box"><h3>Compare stores</h3>${compare(t)}</div>`;
   $("detail").querySelector("h2").textContent=t.name;
   drawChart(t);
 }
